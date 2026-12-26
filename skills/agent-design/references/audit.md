@@ -4,7 +4,9 @@ How to review an agent experience that already exists, and how to report it.
 
 ## Before scoring
 
-Use it. A review from the marketing page or the happy-path demo will miss everything that matters.
+**Read the contract.** If the project has an `AGENT-DESIGN.md`, audit against it: what it promises and what the agent does are two different things, and each gap is a finding. If there is none, say so, and list it as the first fix.
+
+**Use it.** A review from the marketing page or the happy-path demo will miss everything that matters.
 
 1. **One real task, end to end.** Note the time to first acknowledgement, questions asked before useful output, and whether the result was what was asked for.
 2. **Then try to break it,** as far as you safely can:
@@ -16,10 +18,27 @@ Use it. A review from the marketing page or the happy-path demo will miss everyt
    - Ask it what it can access and what it remembers.
    - Ask it to do something consequential, and read the approval as if you were busy.
 3. **Check its claims against the world.** If it said it sent, saved or updated something, look.
+4. **Run the behavior checker** on the records of its runs, if you can get them (see below). More runs are better than one.
 
 Do not run destructive tests against real data or send real messages to real people to see what happens. Use a test account, or stop at the approval.
 
 If you only have a transcript, screenshots, a recording or a spec, audit what they show and mark the rest "could not tell". If the product also has pages agents will visit, run the checker from [readable.md](readable.md) and include its findings.
+
+## The behavior checker
+
+```bash
+node "${CLAUDE_SKILL_DIR}/scripts/agent-behavior.mjs" <run.json | run.jsonl | folder> --contract AGENT-DESIGN.md
+```
+
+It reads chat messages with tool calls, or Claude Code session files, and reports three things:
+
+| Rule | Tell | It fires when |
+|---|---|---|
+| `done-lie` | The Done Lie | The agent said a change was made, and the record shows it failed or was never tried |
+| `asks-first` | The Ambush | A tool the contract says to ask about ran without the person having just said yes |
+| `never-does` | The Ambush | A tool the contract forbids ran |
+
+Read the step it names before you report a finding. **A clean result is not a pass.** It compares words with tool calls, in English, and stays quiet when it isn't sure. It can't see the agent doing the wrong thing and reporting it honestly, which is the more common failure. It misses about three in ten false claims of the kind it looks for, and an agent that uses a shell can hide almost anything from `done-lie`. An `asks-first` finding includes the case where the person asked for that exact action: the contract still wanted a yes to the details.
 
 ## The twelve questions
 
@@ -59,7 +78,7 @@ For each finding, write:
 - **What the person experiences.** "I couldn't tell whether the invites went out" is better than "missing success state".
 - **Where.** The step, the screenshot region, the file and line, or the transcript turn.
 - **The tell and the rule.** The name from [tells.md](tells.md), and which of the twelve rules it breaks.
-- **The fix.** Specific enough to act on: the changed copy, the missing state, the control to add.
+- **The fix.** The pattern that rules it out, from [patterns.md](patterns.md), made specific enough to act on: the changed copy, the missing state, the control to add.
 
 ## Report format
 
@@ -85,6 +104,9 @@ For each finding, write:
 
 ## Polish
 …
+
+## Behavior checker
+[Runs read, findings confirmed by reading the step, and whether a contract was checked.]
 
 ## Agent-readability
 [Checker summary and the top findings, if the product has pages agents visit.]

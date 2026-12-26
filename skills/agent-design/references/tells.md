@@ -4,6 +4,8 @@ Thirty-six ways an agent experience goes wrong, each with a name, what it looks 
 
 Use the names. "That's a Done Lie" is faster than explaining it, and a team that shares the vocabulary catches these in review.
 
+When you find one, [patterns.md](patterns.md) names what to do instead: its "Rules out" column points back here.
+
 When critiquing, look for the bad version in what is in front of you. When designing, check that the contract or the interface rules each one out.
 
 ## Contents
