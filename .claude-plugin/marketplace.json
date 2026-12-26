@@ -10,8 +10,8 @@
   "plugins": [
     {
       "name": "agent-design",
-      "description": "Design and critique AI agent experiences: behavior contracts, agent interfaces and generative UI, and agent-readable pages and tools. One skill, four commands, 36 named tells, and a markup checker.",
-      "version": "0.1.0",
+      "description": "Design and critique AI agent experiences: behavior contracts, agent interfaces and generative UI, and agent-readable pages and tools. One skill, eight commands, 36 tells, 50 patterns, and two checkers: one for run records, one for markup.",
+      "version": "0.2.0",
       "author": {
         "name": "Jerel Velarde"
       },

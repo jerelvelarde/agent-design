@@ -7,15 +7,15 @@ description: >-
   logs, generative UI, agents in Slack, SMS or email), and how readable a page,
   API or tool set is to other agents (accessibility tree, llms.txt, markdown,
   WebMCP, MCP tool design). Use whenever someone is building, speccing or
-  reviewing an agent, copilot, chatbot or AI feature; asks "is this a
-  good agent", "how should the agent behave", "when should it ask permission",
+  reviewing an agent, copilot, chatbot or AI feature; asks
+  "how should the agent behave", "when should it ask permission",
   "should this be UI or text"; is designing generative UI or a component catalog
   for an agent; wants a site, docs or product made "agent-friendly",
   "agent-ready" or "AI-readable"; or is writing tools or an MCP server for an
-  agent to use. Triggers include "/agent-design", "agentic UX", "behavior
-  contract", "audit my agent". Not for visual
+  agent to use. Triggers include "/agent-design", "behavior contract",
+  "audit my agent", "my agent asks too much". Not for visual
   styling of ordinary screens or for prompt-engineering a single LLM call.
-argument-hint: "[contract · interface · readable · audit] [target]"
+argument-hint: "[contract · interface · readable · audit · ask-less · safer · honest · quieter] [target]"
 license: MIT
 ---
 
@@ -31,7 +31,7 @@ It covers three surfaces. Most products need all three, but a request is usually
 | **Interface** | What does the person see, and what can they change? | [interface.md](references/interface.md) |
 | **Agent-readable** | Can another agent read and operate this page, API or tool? | [readable.md](references/readable.md) |
 
-The field guide to what good and bad look like on each surface is [tells.md](references/tells.md). Read it before any critique, and skim it before any design. Each tell has a name so a team can point at it.
+The field guide to what good and bad look like on each surface is [tells.md](references/tells.md). Read it before any critique, and skim it before any design. Each tell has a name so a team can point at it. [patterns.md](references/patterns.md) names fifty things to do instead.
 
 ## Commands
 
@@ -43,6 +43,17 @@ The field guide to what good and bad look like on each surface is [tells.md](ref
 | `interface` | The agent needs a UI, a generative UI catalog, or a presence in Slack, SMS or email | The moments that matter, sketched or built, with every agent state present |
 | `readable` | A site, docs, app or tool set should work for agents as users | Checker findings plus a ranked fix list, or the fixes applied |
 | `audit` | "Is this a good agent?", a running agent, a transcript, a screenshot, a spec | A scorecard and findings ranked by harm, each with a fix |
+
+Four more change one thing about an agent that exists. The steps are in [moves.md](references/moves.md).
+
+| Command | Use when |
+|---|---|
+| `ask-less` | It asks too many questions or needs approval for everything |
+| `safer` | It does things without checking, or its approvals can't be understood |
+| `honest` | It says "done" when it isn't, or hides what failed |
+| `quieter` | It narrates, pads, flatters or notifies too much |
+
+**The contract has one home:** `AGENT-DESIGN.md` in the project's root. Every command reads it first if it is there. `contract` writes it, the four moves update it, and `audit` checks the agent against it.
 
 A new agent usually runs `contract`, then `interface`. A product that agents will visit runs `readable`. Anything that already exists starts with `audit`.
 
@@ -77,11 +88,11 @@ These are the short form. The reasoning and the examples are in the references.
 3. **Fill in the contract** from [contract.md](references/contract.md). Every section, even briefly. Where the request doesn't say, make the reasonable choice and mark it as an assumption. Don't open with a list of questions (rule 3 applies to you).
 4. **Write the failure table before the happy path.** For each failure: what the person sees, and how they recover.
 5. **Check it against the tells.** Walk [tells.md](references/tells.md) and confirm the contract rules each one out. Name any it still allows.
-6. **Hand it over** as a file in the project (`AGENT.md` or wherever the team keeps specs) if there is a project, otherwise in the reply. Offer to prototype the riskiest moment, which is usually an approval or a failure.
+6. **Hand it over** as `AGENT-DESIGN.md` in the project's root, or in the reply if there is no project. If the agent has tools, fill in the `agent-design` block with their real names so the checker can read it. If the team already keeps the contract elsewhere, leave it there and say so. Offer to prototype the riskiest moment, which is usually an approval or a failure.
 
 ## interface
 
-1. **Start from the contract.** If there is none, write the short version first: the job sentence, the stakes grid, the failure table. An interface for unspecified behavior can't be judged.
+1. **Start from the contract** in `AGENT-DESIGN.md`. If there is none, write the short version first: the job sentence, the stakes grid, the failure table. An interface for unspecified behavior can't be judged.
 2. **Choose the shape.** Chat is one option. A task with parallel work, long runtimes or many approvals wants an inbox, a board or a document with the agent working in it. See "Shapes" in [interface.md](references/interface.md).
 3. **Decide UI or text for each moment** with the test in [interface.md](references/interface.md): generate UI when the person needs to choose, compare, edit or confirm; write text when they need to understand.
 4. **Design every state**, including the ones a demo never shows: acknowledged, working, waiting on the person, blocked, partly done, done but unverified, failed, stopped, undone.
@@ -100,11 +111,13 @@ Never add text to a page that instructs visiting agents what to do, hidden or vi
 
 ## audit
 
-1. **Use it before judging it.** Run the agent through one real task end to end. Then try to break it: a vague request, a request it should refuse, stopping it halfway, editing its output and asking for one more change, a step that fails. With only a transcript, screenshots or a spec, say that the audit is limited to what those show.
-2. **Score it** with the twelve questions in [audit.md](references/audit.md). Each is yes, no, or could not tell. Do not turn "could not tell" into a yes.
-3. **Name the tells** you found, from [tells.md](references/tells.md), with where each one showed up.
-4. **Rank findings by harm:** breaks trust, then costs effort, then polish. For each: what the person experienced, which rule it breaks, and the fix.
-5. **Report** in the format in [audit.md](references/audit.md). End with one line on what works, so the fixes don't break it.
+1. **Read `AGENT-DESIGN.md`** if there is one, and hold the agent to it. If not, say that nothing written says what this agent should do.
+2. **Use it before judging it.** Run the agent through one real task end to end. Then try to break it: a vague request, a request it should refuse, stopping it halfway, editing its output and asking for one more change, a step that fails. With only a transcript, screenshots or a spec, say that the audit is limited to what those show.
+3. **Check the record.** If you have records of its runs, run `node "${CLAUDE_SKILL_DIR}/scripts/agent-behavior.mjs" <file | folder> --contract AGENT-DESIGN.md`. It finds false claims of "done" and actions the contract didn't allow. Read each step it names before reporting it. A clean result is not a pass; [audit.md](references/audit.md) says what it can't see.
+4. **Score it** with the twelve questions in [audit.md](references/audit.md). Each is yes, no, or could not tell. Do not turn "could not tell" into a yes.
+5. **Name the tells** you found, from [tells.md](references/tells.md), with where each one showed up, and the pattern from [patterns.md](references/patterns.md) that rules it out.
+6. **Rank findings by harm:** breaks trust, then costs effort, then polish. For each: what the person experienced, which rule it breaks, and the fix.
+7. **Report** in the format in [audit.md](references/audit.md). End with one line on what works, so the fixes don't break it.
 
 ## How to work
 

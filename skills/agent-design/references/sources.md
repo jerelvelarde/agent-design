@@ -37,6 +37,21 @@ Last checked: November 10, 2026.
 - **Model Context Protocol.** Tool annotations for read-only, destructive, idempotent and open-world tools. https://modelcontextprotocol.io/
 - **AGENTS.md.** Convention for repository instructions aimed at coding agents. https://agents.md/
 
+## Patterns
+
+- **Codex CLI, Hermes, OpenClaw, Claude Code.** The fifty patterns come from reading the first three's source and all four's documentation in December 2026 (Codex commit f8cc658, Hermes 1.0.6, OpenClaw 2026.12.19). They were read, not run. The names are ours.
+
+## The behavior checker
+
+Tested on public records of agents doing airline, shopping and phone-support tasks against a simulated customer.
+
+- **tau2-bench** (Sierra). Four models' result files, used to write the rules and find false alarms. https://github.com/sierra-research/tau2-bench
+- **AgentSuite trajectories.** Newer models on tau-bench and tau2-bench. Eight models were used to adjust the rules, then eight others were run once: 3,522 readable runs. https://huggingface.co/datasets/AgentSuite/tau-bench-trajectories and https://huggingface.co/datasets/AgentSuite/tau2-bench-trajectories
+
+On that last set, `done-lie` flagged 152 runs. We read 46: 43 were real false claims and 3 were false alarms, two of which are now fixed. All but three of the 152 came from two models, gpt-oss-120b and DeepSeek-R1, which often wrote out a pretend tool result instead of calling the tool. `asks-first`, with every booking, change, cancellation, exchange and return set to ask first, flagged 49. We read 8, and in all 8 the agent had not confirmed that action.
+
+To measure misses, we took 746 runs with a true claim and made the change calls fail, or removed them: the checker caught 542 (73%) and 493 (66%), and flagged none of the 746 originals. Those runs had been looked at while the rules were adjusted, so expect somewhat worse on yours. `never-does` compares names and has only been tested on made-up runs. Two more rules, for ignoring "stop" and for asking too many questions, were dropped because they did not hold up.
+
 ## How this skill is built
 
 Structure borrowed from skills that work: one skill with sub-commands and references loaded on demand (Impeccable, Paul Bakaus), named failure modes (Anthropic's frontend-design), opinionated rules from one point of view (Emil Kowalski's skills), and a deterministic checker beside the prose so there is something that can fail.

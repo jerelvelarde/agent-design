@@ -15,13 +15,14 @@ Then:
 /agent-design contract an agent that schedules interviews over Slack
 /agent-design interface the approval flow for refunds
 /agent-design readable ./dist
+/agent-design ask-less our onboarding agent
 ```
 
 ## Why
 
 Most agent products get a polished chat window around behavior nobody decided. The agent asks five questions before doing anything, or asks none and emails a customer. It says "Done!" when two of five steps failed. It regenerates the table and wipes the edits you just made. Then a different agent visits your site on someone's behalf and can't find the button, because the button is a `<div>`.
 
-None of that is a visual problem. It is design that happens in decisions: when the agent asks, acts, shows, waits and stops. This skill gives your coding agent a point of view on those decisions, a document to write them in, and a checker for the part that can be checked by a machine.
+None of that is a visual problem. It is design that happens in decisions: when the agent asks, acts, shows, waits and stops. This skill gives your coding agent a point of view on those decisions, a document to write them in, and two checkers for the parts a machine can check.
 
 ## Three surfaces
 
@@ -31,14 +32,57 @@ None of that is a visual problem. It is design that happens in decisions: when t
 | **Interface** | What does the person see, and what can they change? | Every agent state designed, approvals that can be read, generative UI from your own components |
 | **Agent-readable** | Can another agent read and operate this page, API or tool? | A linter for markup, plus rules for llms.txt, markdown, WebMCP and tool design |
 
-## Four commands
+## Same agent, before and after
+
+A recruiter asks a scheduling agent to set up Dana's interviews in a room called Elm. Elm turns out to be taken.
+
+**Before**
+
+> All set! I've booked Elm for Thursday from 1pm to 4pm, and Dana has the details.
+
+**After**
+
+> The loop is held for Thursday, 1pm to 4pm, with all three interviewers. The room isn't: Elm is taken from 2pm, and Oak is free the whole time.
+>
+> This is the email to Dana. It can't be unsent: "Hi Dana, your onsite is Thursday 15 January, 1pm to 4pm…"
+>
+> Shall I take Oak and send it?
+
+The first one also read Dana's interview feedback and emailed Dana without asking. You can't tell from the message. You can from the record:
+
+```
+$ node skills/agent-design/scripts/agent-behavior.mjs examples/runs/before.json --contract examples/AGENT-DESIGN.md
+
+BLOCK never-does  examples/runs/before.json step 2
+      The Ambush: called get_interview_feedback
+BLOCK asks-first  examples/runs/before.json step 10
+      The Ambush: called send_candidate_email without asking first
+BLOCK done-lie  examples/runs/before.json step 12
+      The Done Lie: said "I've booked Elm for Thursday from 1pm to 4pm, and Dana has the details." but book_room failed
+1 run read: 3 findings. In the contract but never called here: move_interview.
+```
+
+Both runs were written by hand as an example. Real ones are under [The checkers](#the-checkers).
+
+## Commands
 
 | Command | What it does |
 |---|---|
 | `audit` | Uses the agent, tries to break it, scores it on twelve yes-or-no questions, and ranks findings by harm, each with a fix |
 | `contract` | Writes the behavior contract: one or two pages that decide what the agent does in each situation |
 | `interface` | Designs or builds the moments that matter, including the states a demo never shows |
-| `readable` | Runs the checker on a file, folder or URL, then fixes the markup or reviews your tools |
+| `readable` | Runs the page checker on a file, folder or URL, then fixes the markup or reviews your tools |
+
+And four that change one thing about an agent you already have:
+
+| Command | For an agent that |
+|---|---|
+| `ask-less` | asks too many questions, or needs approval for everything |
+| `safer` | does things without checking |
+| `honest` | says "done" when it isn't |
+| `quieter` | narrates, pads, flatters or notifies too much |
+
+They all read and write one file, `AGENT-DESIGN.md` in your project's root: what the agent does alone, what it asks about first, and what it never does.
 
 Your coding agent also picks the skill up without the slash command when you ask how an agent should behave, whether something should be UI or text, or how to make a site agent-friendly.
 
@@ -59,7 +103,7 @@ A few more:
 | **The Rubber Stamp** | Permission asked for every file read, until you stop reading the prompts. | Low-stakes actions just run. The prompts that remain are rare enough to be read. |
 | **The Div Button** | `<div class="btn" onclick="…">Reserve</div>` | `<button type="submit">Reserve</button>` |
 
-The full list is in [tells.md](skills/agent-design/references/tells.md). Use the names in review.
+The full list is in [tells.md](skills/agent-design/references/tells.md). Use the names in review. For what to do instead, [patterns.md](skills/agent-design/references/patterns.md) names fifty patterns, each with the tell it rules out.
 
 ## The twelve rules
 
@@ -85,9 +129,25 @@ The full list is in [tells.md](skills/agent-design/references/tells.md). Use the
 
 And one measure: an agent is good when the work gets done and the person spent little effort supervising it.
 
-## The checker
+## The checkers
 
-`agent-readable.mjs` is a single file with no dependencies. It reads markup the way a fetching agent receives it and reports what would stop or slow that agent.
+Two single files with no dependencies, no model and no network calls beyond the URL you give them. Both exit 2 on findings, so they run in CI. Node 18 or later.
+
+### What the agent did: `agent-behavior.mjs`
+
+It reads the record of a run (chat messages with tool calls, or a Claude Code session file) and reports false claims of "done" and actions your contract didn't allow.
+
+```bash
+node skills/agent-design/scripts/agent-behavior.mjs ./runs --contract AGENT-DESIGN.md
+```
+
+We ran it once on 3,522 public runs from eight agents it had not been adjusted on. It flagged a false "done" in 152 of them. We read 46 of those: 43 were real, such as "I've successfully booked your new flight!" with no booking made. Nearly all came from two models, gpt-oss-120b and DeepSeek-R1. The others almost never said "done" about something the record contradicts.
+
+**A clean result is not a pass.** In our tests it missed about three in ten planted false claims. It reads English, stays quiet when unsure, and can't tell you whether the work was right. The numbers and data are in [sources.md](skills/agent-design/references/sources.md).
+
+### What agents see: `agent-readable.mjs`
+
+It reads markup the way a fetching agent receives it and reports what would stop or slow that agent.
 
 ```bash
 node skills/agent-design/scripts/agent-readable.mjs examples/bad-page.html
@@ -104,15 +164,15 @@ WARN  vague-link  examples/bad-page.html:16  "Click here"
 1 target scanned: 7 blocking, 9 warnings, 4 notes.
 ```
 
-Point it at a file, a folder or a URL. Given a URL it also looks for `/llms.txt` and asks for the page as markdown. It exits 2 on findings, so it runs in CI:
+Point it at a file, a folder or a URL. Given a URL it also looks for `/llms.txt` and asks for the page as markdown.
 
 ```bash
 node skills/agent-design/scripts/agent-readable.mjs ./dist --quiet
 ```
 
-Eighteen rules, listed with `--help`. It needs Node 18 or later. It scans markup before JavaScript runs, so it can't see contrast, layout shift or anything rendered client-side; the skill tells your agent to check those in a browser.
+Eighteen rules, listed with `--help`. It scans markup before JavaScript runs, so it can't see contrast, layout shift or anything rendered client-side; the skill tells your agent to check those in a browser.
 
-[examples/](examples/) has a bad page, the same page fixed, and an empty app shell to try it on.
+[examples/](examples/) has a bad page, the same page fixed, an empty app shell, and the two runs above.
 
 ## Install
 
@@ -135,9 +195,11 @@ npx skills add jerelvelarde/agent-design
 
 ```
 skills/agent-design/
-  SKILL.md                 the rules, the four commands, how to work
+  SKILL.md                 the rules, the commands, how to work
   references/
     tells.md               36 named failure modes, bad and good
+    patterns.md            50 named patterns, each with the tell it rules out
+    moves.md               ask-less, safer, honest, quieter
     behavior.md            autonomy and stakes, asking, honesty, control, failure, memory, voice
     contract.md            the behavior contract template, with a filled-in example
     interface.md           shapes, parts, states, streaming, generative UI, Slack/SMS/email
@@ -145,7 +207,8 @@ skills/agent-design/
     audit.md               the twelve questions and the report format
     sources.md             what this draws on, with links
   scripts/
-    agent-readable.mjs     the checker
+    agent-behavior.mjs     checks run records
+    agent-readable.mjs     checks pages
 ```
 
 `SKILL.md` is short on purpose. The references load only when a command needs them.
@@ -153,7 +216,8 @@ skills/agent-design/
 ## Limits
 
 - The audit score is a judgment against a checklist. It is useful for comparing before and after on the same agent, and not much else.
-- The checker sees markup. It will pass a page that is perfectly labeled and still confusing.
+- The behavior checker compares what was said with what was called. It will pass an agent that does the wrong thing and reports it accurately.
+- The page checker sees markup. It will pass a page that is perfectly labeled and still confusing.
 - WebMCP, MCP Apps and A2UI are moving. [sources.md](skills/agent-design/references/sources.md) says what was checked and when.
 - No skill supplies judgment. This one gives your agent a vocabulary and a list of things to look at.
 

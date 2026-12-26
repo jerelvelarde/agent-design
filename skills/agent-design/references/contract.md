@@ -4,6 +4,10 @@ The behavior contract is the design document for an agent. It decides what the a
 
 Fill in every section, even with one line. An empty section is a decision that will be made later by accident, usually by whoever writes the system prompt at 6pm.
 
+## Where it lives
+
+Save it as `AGENT-DESIGN.md` in the project's root. Every command looks there first, and so does the behavior checker. (`AGENTS.md` is a different file: instructions for coding agents working on the repo.) With more than one agent, put each contract in that agent's folder and pass its path to the checker with `--contract`.
+
 It is called a contract because both sides can hold the other to it. The team can test the agent against it, and the person using the agent can be told what it says.
 
 ## Template
@@ -22,6 +26,11 @@ Not its job: [the nearby things it declines, and where it sends people instead]
 | | | | |
 
 Autonomy level today: [per kind of action]. What would raise it: [the evidence].
+
+~~~agent-design
+asks first: [tool names, comma separated; * matches anything]
+never does: [tool names]
+~~~
 
 ## Context
 - Knows at the start: [and where that comes from]
@@ -83,6 +92,8 @@ Autonomy level today: [per kind of action]. What would raise it: [the evidence].
 
 **Authority.** List actions as verbs with objects: "send an email to someone outside the company", not "email". Sort each using the stakes grid in [behavior.md](behavior.md). The "never does" column should have entries. An agent with nothing in it has not been thought about hard enough.
 
+**The `agent-design` block.** The table is for people; the block is the same two columns in the names of the agent's real tools, so [agent-behavior.mjs](../scripts/agent-behavior.mjs) can check them. Keep the two in step. List a tool under "never does" even if you believe the agent can't reach it. Two optional lines help when a tool's name misleads: `changes things: run_job` and `only looks: post_search`. Leave the block out until there are tools to name.
+
 **When it asks.** Write the actual question. "Asks for clarification" is not a decision. "Which account? [Personal] [Work]" is.
 
 **What it shows.** The rule of thumb: conversation carries intent and short status, and the work goes in the artifact.
@@ -111,6 +122,11 @@ It says so and links the recruiter's hiring-plan doc.
 
 Autonomy today: approver for candidate email, collaborator for the schedule.
 Would raise it: 20 consecutive candidate emails approved with no edits, per recruiter.
+
+~~~agent-design
+asks first: send_candidate_email, move_interview, displace_meeting
+never does: read_other_calendar, decline_for_candidate
+~~~
 
 ## Context
 - Knows at the start: the role, the panel, the candidate's stated availability,
